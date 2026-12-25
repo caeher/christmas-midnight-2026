@@ -11,13 +11,16 @@ export function schedule(gifts: PublicGift[], start: number) {
     return span * (1.24 * f - 0.24 * f * f);
   });
   const launch = span + 1.5;
+  const logo2Launch = launch + 5.8;
   return {
     gifts,
     start,
     times,
     launch,
     logo: launch + 1.42,
-    end: launch + 9.4,
+    logo2Launch,
+    logo2: logo2Launch + 1.42,
+    end: logo2Launch + 9.2,
   };
 }
 export type Show = ReturnType<typeof schedule>;

@@ -5,6 +5,7 @@ import { dimensions, fireworks, sizes } from "@/lib/gifts";
 import { type Show, clamp, elapsed } from "@/lib/show";
 import { sound } from "@/lib/sfx";
 import dots from "@/public/assets/data/ailabs_logo_dots.json";
+import usecromaDots from "@/public/assets/data/usecroma_logo_dots.json";
 import { seeded, tau } from "./art";
 
 const V = T.Vector3;
@@ -128,6 +129,7 @@ function shape(index: number) {
 }
 const patterns = sizes.map((_, i) => shape(i));
 const logo = dots.dots.map((d) => ({ ...d, c: color(d.color) }));
+const logo2 = usecromaDots.dots.map((d) => ({ ...d, c: color(d.color) }));
 function plan(show: Show, models: T.Group[]) {
   const root = new T.Group();
   const events = show.gifts.map((g, i) => {
@@ -142,7 +144,7 @@ function plan(show: Show, models: T.Group[]) {
     const model = models[n].clone();
     model.visible = false;
     root.add(model);
-    return { n, from, to, model, start: show.times[i], final: false };
+    return { n, from, to, model, start: show.times[i], final: false as false | "ailabs" | "usecroma" };
   });
   const last = models[4].clone();
   root.add(last);
@@ -152,7 +154,17 @@ function plan(show: Show, models: T.Group[]) {
     to: new V(0, 6.8, 0),
     model: last,
     start: show.launch,
-    final: true,
+    final: "ailabs",
+  });
+  const last2 = models[4].clone();
+  root.add(last2);
+  events.push({
+    n: 4,
+    from: new V(0, 1.98, -0.16),
+    to: new V(0, 6.7, 0),
+    model: last2,
+    start: show.logo2Launch,
+    final: "usecroma",
   });
   return { root, events };
 }
@@ -224,26 +236,32 @@ export default function Fireworks({
       if (b < 0.32)
         add(to.x, to.y, to.z, 1.8 * (1 - b / 0.32), color("#fff3ba"));
       if (final) {
+        const activeDots = final === "usecroma" ? logo2 : logo;
+        const spread = final === "usecroma" ? 4.6 : 2.4;
+        const dotScale = final === "usecroma" ? 0.30 : 0.41;
+        const holdEnd = final === "usecroma" ? 5.4 : 4.3;
         const k = 1 - (1 - clamp(b / 0.94)) ** 4,
-          fall = clamp((b - 5.9) / 2);
-        for (let j = 0; j < logo.length; j++) {
-          const d = logo[j];
-          pos
-            .set(
-              d.x * 2.4 * k + Math.sin(j) * fall * 0.33,
-              d.y * 2.4 * k - fall * fall * (1.3 + (j % 8) * 0.34),
-              0,
-            )
-            .applyQuaternion(camera.quaternion)
-            .add(to);
-          add(
-            pos.x,
-            pos.y,
-            pos.z,
-            d.size * 0.41 * (1 - fall * 0.8),
-            d.c,
-            (1 - fall) * (0.95 + 0.12 * Math.sin(t * 4 + j)),
-          );
+          fall = clamp((b - holdEnd) / 1.9);
+        if (fall < 1) {
+          for (let j = 0; j < activeDots.length; j++) {
+            const d = activeDots[j];
+            pos
+              .set(
+                d.x * spread * k + Math.sin(j) * fall * 0.33,
+                d.y * spread * k - fall * fall * (1.3 + (j % 8) * 0.34),
+                0,
+              )
+              .applyQuaternion(camera.quaternion)
+              .add(to);
+            add(
+              pos.x,
+              pos.y,
+              pos.z,
+              d.size * dotScale * (1 - fall * 0.8),
+              d.c,
+              (1 - fall) * (0.95 + 0.12 * Math.sin(t * 4 + j)),
+            );
+          }
         }
       } else if (b < p.duration_sec) {
         const u = b / p.duration_sec,
