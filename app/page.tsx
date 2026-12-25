@@ -18,6 +18,7 @@ import {
   Orbit,
   Sun,
   Flower,
+  Pencil,
   PartyPopper as FireworkIcon,
 } from "lucide-react";
 import {
@@ -60,9 +61,7 @@ function Brand() {
         <h1>
           Navidad <span>2026</span>
         </h1>
-        <p>
-          El Salvador
-        </p>
+        <p>El Salvador</p>
       </div>
     </div>
   );
@@ -88,6 +87,84 @@ function Countdown({ seconds }: { seconds?: number }) {
         ))
       )}
     </div>
+  );
+}
+function EditNameModal({
+  currentName,
+  close,
+  save,
+}: {
+  currentName: string;
+  close: () => void;
+  save: (name: string) => Promise<void>;
+}) {
+  const [name, setName] = useState(currentName);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === dialog.current && !busy) close();
+      }}
+      aria-labelledby="edit-modal-title"
+    >
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const checked = validate({
+            name,
+            size: "md",
+            designId: "01_classic_red_gold",
+          });
+          if (!checked) {
+            setError("Escribe un nombre de 1 a 28 caracteres.");
+            return;
+          }
+          setBusy(true);
+          setError("");
+          try {
+            await save(checked.name);
+          } catch (err) {
+            setBusy(false);
+            setError(
+              err instanceof Error ? err.message : "Inténtalo de nuevo.",
+            );
+          }
+        }}
+      >
+        <button
+          type="button"
+          className="dismiss"
+          onClick={close}
+          aria-label="Cerrar"
+        >
+          <X />
+        </button>
+        <h2 id="edit-modal-title">Editar nombre del regalo</h2>
+        <label htmlFor="edit-name">Nuevo nombre</label>
+        <input
+          id="edit-name"
+          autoFocus
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Escribe tu nombre"
+          autoComplete="given-name"
+          maxLength={56}
+        />
+        {error && <p role="alert">{error}</p>}
+        <button disabled={busy} className="primary w-full">
+          <Check />
+          {busy ? "Guardando…" : "Guardar nombre"}
+        </button>
+      </form>
+    </dialog>
   );
 }
 function Modal({
@@ -225,6 +302,7 @@ export default function Home() {
   const [gifts, setGifts] = useState<PublicGift[]>([]),
     [mine, setMine] = useState<PublicGift>();
   const [modal, setModal] = useState(false),
+    [editModal, setEditModal] = useState(false),
     [demo, setDemo] = useState(false);
   const [sound, setSound] = useState(false),
     [full, setFull] = useState(false);
@@ -278,7 +356,6 @@ export default function Home() {
           const sinceMs = Math.max(0, -diff);
           const list = gifts.length ? gifts : preview(15);
           const probe = schedule(list, 0);
-          // Join the live synchronized show at the exact server millisecond if still in progress
           if (sinceMs < probe.end * 1000) {
             setPending(sinceMs);
           }
@@ -309,12 +386,17 @@ export default function Home() {
         if (active) {
           setGifts((prev) =>
             prev.length === data.totalCount &&
-            prev.at(-1)?.id === data.gifts.at(-1)?.id
+            prev.every(
+              (g, i) =>
+                g.id === data.gifts[i]?.id && g.name === data.gifts[i]?.name,
+            )
               ? prev
               : data.gifts,
           );
           setMine((last) =>
-            last?.id === data.myGift?.id ? last : (data.myGift ?? undefined),
+            last?.id === data.myGift?.id && last?.name === data.myGift?.name
+              ? last
+              : (data.myGift ?? undefined),
           );
         }
       } catch {
@@ -364,6 +446,7 @@ export default function Home() {
     const offsetMs = pending;
     setPending(null);
     setModal(false);
+    setEditModal(false);
     const list = gifts.length ? gifts : preview(15);
     const s = schedule(list, performance.now() - offsetMs);
     setFinale(offsetMs >= s.logo * 1000);
@@ -446,6 +529,28 @@ export default function Home() {
     setModal(false);
     focus(gift);
   }
+  async function saveName(name: string) {
+    if (!mine) return;
+    let updated: PublicGift;
+    if (demo) {
+      updated = { ...mine, name };
+    } else {
+      const res = await fetch("/api/gifts", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      }).catch(() => null);
+      if (!res) throw Error("Revisa tu conexión y vuelve a intentarlo.");
+      const body = await res.json();
+      if (!res.ok) throw Error(body.error || "No se pudo actualizar el nombre.");
+      updated = body.gift;
+    }
+    setMine(updated);
+    setGifts((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+    setEditModal(false);
+    notify("Nombre actualizado.");
+    focus(updated);
+  }
   const shown = show?.gifts ?? gifts;
   return (
     <main id="plaza">
@@ -504,6 +609,15 @@ export default function Home() {
                 {mine ? <TreePine /> : <Gift />}
                 {mine ? "Ver mi regalo" : "Agregar mi regalo"}
               </button>
+              {mine && (
+                <button
+                  className="secondary glass"
+                  onClick={() => setEditModal(true)}
+                >
+                  <Pencil />
+                  Editar nombre
+                </button>
+              )}
               {(demo || midnightPassed) && (
                 <button className="secondary glass" onClick={triggerLocal}>
                   <Sparkles />
@@ -565,6 +679,13 @@ export default function Home() {
       </button>
       {modal && (
         <Modal close={() => setModal(false)} submit={submit} demo={demo} />
+      )}
+      {editModal && mine && (
+        <EditNameModal
+          currentName={mine.name}
+          close={() => setEditModal(false)}
+          save={saveName}
+        />
       )}
     </main>
   );

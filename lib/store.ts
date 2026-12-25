@@ -27,6 +27,15 @@ async function read() {
   }
   return cache;
 }
+async function persist(next: Entry[]) {
+  await mkdir(dir, { recursive: true });
+  await writeFile(file + ".tmp", JSON.stringify(next), {
+    mode: 0o600,
+    flush: true,
+  });
+  await rename(file + ".tmp", file);
+  cache = next;
+}
 export function identify(headers: Headers) {
   const ip =
     headers.get("x-forwarded-for")?.split(",")[0].trim() ||
@@ -67,13 +76,22 @@ export function insert(ipHash: string, input: Input) {
       ),
     };
     const next = [...entries, { ipHash, gift }];
-    await mkdir(dir, { recursive: true });
-    await writeFile(file + ".tmp", JSON.stringify(next), {
-      mode: 0o600,
-      flush: true,
-    });
-    await rename(file + ".tmp", file);
-    cache = next;
+    await persist(next);
     return { status: 201, body: { gift, totalCount: next.length } };
+  });
+}
+export function renameGift(ipHash: string, name: string) {
+  return serial(async () => {
+    const entries = await read();
+    const index = entries.findIndex((e) => e.ipHash === ipHash);
+    if (index === -1)
+      return {
+        status: 404,
+        body: { error: "Aún no has agregado un regalo desde esta conexión." },
+      };
+    const gift = { ...entries[index].gift, name };
+    const next = entries.map((e, i) => (i === index ? { ...e, gift } : e));
+    await persist(next);
+    return { status: 200, body: { gift } };
   });
 }
