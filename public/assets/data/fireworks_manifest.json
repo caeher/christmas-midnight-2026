@@ -1,0 +1,212 @@
+[
+  {
+    "size": "xs",
+    "name": "Sparkler Star",
+    "glb": "exports/fw_xs_sparkler_star.glb",
+    "burst_shape": "star",
+    "ascent_height_m": 0.6,
+    "burst_radius_m": 0.27,
+    "particle_count": 180,
+    "primary_colors": [
+      "#FFD052",
+      "#FFF4D4"
+    ],
+    "secondary_colors": [
+      "#FFFBEA"
+    ],
+    "trail_length": 0.12,
+    "gravity": 0.32,
+    "duration_sec": 1.5,
+    "secondary_crackle": false,
+    "sound_profile": "bell_spark",
+    "dimensions_m": {
+      "width": 0.042803,
+      "depth": 0.045188,
+      "height": 0.08
+    },
+    "fits_gift_box_m": {
+      "width": 0.12,
+      "depth": 0.12,
+      "height": 0.1
+    },
+    "animation_name": "Fuse_Ignite_Launch",
+    "storage_pose_gltf": {
+      "rotation_z_rad": -1.5707963267948966,
+      "position_m": [
+        -0.04,
+        0.030701,
+        0
+      ],
+      "scale": 1
+    }
+  },
+  {
+    "size": "sm",
+    "name": "Peony Rocket",
+    "glb": "exports/fw_sm_peony_rocket.glb",
+    "burst_shape": "peony",
+    "ascent_height_m": 0.85,
+    "burst_radius_m": 0.43,
+    "particle_count": 420,
+    "primary_colors": [
+      "#FF193A",
+      "#FFD043",
+      "#00DF74"
+    ],
+    "secondary_colors": [
+      "#FFF7CA"
+    ],
+    "trail_length": 0.21,
+    "gravity": 0.54,
+    "duration_sec": 1.9,
+    "secondary_crackle": false,
+    "sound_profile": "peony_pop",
+    "dimensions_m": {
+      "width": 0.04995,
+      "depth": 0.04995,
+      "height": 0.134993
+    },
+    "fits_gift_box_m": {
+      "width": 0.2,
+      "depth": 0.2,
+      "height": 0.16
+    },
+    "animation_name": "Fuse_Ignite_Launch",
+    "storage_pose_gltf": {
+      "rotation_z_rad": -1.5707963267948966,
+      "position_m": [
+        -0.0675,
+        0.034275,
+        0
+      ],
+      "scale": 1
+    }
+  },
+  {
+    "size": "md",
+    "name": "Willow Mortar",
+    "glb": "exports/fw_md_willow_mortar.glb",
+    "burst_shape": "willow",
+    "ascent_height_m": 1.1,
+    "burst_radius_m": 0.59,
+    "particle_count": 660,
+    "primary_colors": [
+      "#FFAF32",
+      "#FFDD83"
+    ],
+    "secondary_colors": [
+      "#EB7319"
+    ],
+    "trail_length": 0.88,
+    "gravity": 0.78,
+    "duration_sec": 3.1,
+    "secondary_crackle": false,
+    "sound_profile": "willow_hiss",
+    "dimensions_m": {
+      "width": 0.098111,
+      "depth": 0.107908,
+      "height": 0.185
+    },
+    "fits_gift_box_m": {
+      "width": 0.32,
+      "depth": 0.26,
+      "height": 0.22
+    },
+    "animation_name": "Fuse_Ignite_Launch",
+    "storage_pose_gltf": {
+      "rotation_z_rad": -1.5707963267948966,
+      "position_m": [
+        -0.0925,
+        0.059036,
+        0
+      ],
+      "scale": 1
+    }
+  },
+  {
+    "size": "lg",
+    "name": "Ring Cake",
+    "glb": "exports/fw_lg_ring_cake.glb",
+    "burst_shape": "double_ring_snowflake",
+    "ascent_height_m": 1.4,
+    "burst_radius_m": 0.72,
+    "particle_count": 820,
+    "primary_colors": [
+      "#D3F5FF",
+      "#94CFFF"
+    ],
+    "secondary_colors": [
+      "#FFFFFF"
+    ],
+    "trail_length": 0.18,
+    "gravity": 0.31,
+    "duration_sec": 2.4,
+    "secondary_crackle": false,
+    "sound_profile": "ice_chimes",
+    "dimensions_m": {
+      "width": 0.207,
+      "depth": 0.183,
+      "height": 0.249979
+    },
+    "fits_gift_box_m": {
+      "width": 0.45,
+      "depth": 0.36,
+      "height": 0.32
+    },
+    "animation_name": "Fuse_Ignite_Launch",
+    "storage_pose_gltf": {
+      "rotation_z_rad": -1.5707963267948966,
+      "position_m": [
+        -0.125,
+        0.11528,
+        0
+      ],
+      "scale": 1
+    }
+  },
+  {
+    "size": "xl",
+    "name": "Grand Chrysanthemum",
+    "glb": "exports/fw_xl_grand_chrysanthemum.glb",
+    "burst_shape": "grand_chrysanthemum",
+    "ascent_height_m": 1.8,
+    "burst_radius_m": 0.96,
+    "particle_count": 1600,
+    "primary_colors": [
+      "#FF193A",
+      "#FFD043",
+      "#00DF74",
+      "#C2E7FF",
+      "#FFF5D6"
+    ],
+    "secondary_colors": [
+      "#FFBE39",
+      "#FFF8CB"
+    ],
+    "trail_length": 0.43,
+    "gravity": 0.65,
+    "duration_sec": 3.6,
+    "secondary_crackle": true,
+    "sound_profile": "finale_salvo",
+    "dimensions_m": {
+      "width": 0.188373,
+      "depth": 0.209452,
+      "height": 0.36
+    },
+    "fits_gift_box_m": {
+      "width": 0.62,
+      "depth": 0.48,
+      "height": 0.44
+    },
+    "animation_name": "Fuse_Ignite_Launch",
+    "storage_pose_gltf": {
+      "rotation_z_rad": -1.5707963267948966,
+      "position_m": [
+        -0.18,
+        0.107487,
+        0
+      ],
+      "scale": 1
+    }
+  }
+]

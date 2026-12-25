@@ -1,0 +1,11 @@
+node_modules/
+.next/
+/data/
+*.mp4
+*.log
+PROMPT.md
+.env*
+next-env.d.ts
+*.tsbuildinfo
+.vercel/
+*.webm

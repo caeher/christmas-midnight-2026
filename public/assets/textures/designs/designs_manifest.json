@@ -1,0 +1,104 @@
+{
+  "designs": [
+    {
+      "id": "01_classic_red_gold",
+      "label": "Classic Red & Gold",
+      "ribbon_color": "#F5AD37",
+      "bow_color": "#F5AD37",
+      "accent_color": "#C8102E",
+      "albedo": "textures/designs/01_classic_red_gold_albedo.jpg",
+      "normal": "textures/designs/01_classic_red_gold_normal.jpg",
+      "orm": "textures/designs/01_classic_red_gold_orm.jpg"
+    },
+    {
+      "id": "02_emerald_tartan",
+      "label": "Emerald Tartan",
+      "ribbon_color": "#C61027",
+      "bow_color": "#C61027",
+      "accent_color": "#0F5C3A",
+      "albedo": "textures/designs/02_emerald_tartan_albedo.jpg",
+      "normal": "textures/designs/02_emerald_tartan_normal.jpg",
+      "orm": "textures/designs/02_emerald_tartan_orm.jpg"
+    },
+    {
+      "id": "03_midnight_snowflakes",
+      "label": "Midnight Snowflakes",
+      "ribbon_color": "#CAD9EC",
+      "bow_color": "#CAD9EC",
+      "accent_color": "#16294F",
+      "albedo": "textures/designs/03_midnight_snowflakes_albedo.jpg",
+      "normal": "textures/designs/03_midnight_snowflakes_normal.jpg",
+      "orm": "textures/designs/03_midnight_snowflakes_orm.jpg"
+    },
+    {
+      "id": "04_peppermint_candy",
+      "label": "Peppermint Candy",
+      "ribbon_color": "#B10A24",
+      "bow_color": "#B10A24",
+      "accent_color": "#FFFFFF",
+      "albedo": "textures/designs/04_peppermint_candy_albedo.jpg",
+      "normal": "textures/designs/04_peppermint_candy_normal.jpg",
+      "orm": "textures/designs/04_peppermint_candy_orm.jpg"
+    },
+    {
+      "id": "05_nordic_kraft_pine",
+      "label": "Nordic Kraft Pine",
+      "ribbon_color": "#105637",
+      "bow_color": "#105637",
+      "accent_color": "#C49A6C",
+      "albedo": "textures/designs/05_nordic_kraft_pine_albedo.jpg",
+      "normal": "textures/designs/05_nordic_kraft_pine_normal.jpg",
+      "orm": "textures/designs/05_nordic_kraft_pine_orm.jpg"
+    },
+    {
+      "id": "06_holly_ivory_gold",
+      "label": "Holly Ivory & Gold",
+      "ribbon_color": "#03734A",
+      "bow_color": "#03734A",
+      "accent_color": "#F7F1E3",
+      "albedo": "textures/designs/06_holly_ivory_gold_albedo.jpg",
+      "normal": "textures/designs/06_holly_ivory_gold_normal.jpg",
+      "orm": "textures/designs/06_holly_ivory_gold_orm.jpg"
+    },
+    {
+      "id": "07_champagne_glitter",
+      "label": "Champagne Glitter",
+      "ribbon_color": "#FFF0D7",
+      "bow_color": "#FFF0D7",
+      "accent_color": "#E6C78B",
+      "albedo": "textures/designs/07_champagne_glitter_albedo.jpg",
+      "normal": "textures/designs/07_champagne_glitter_normal.jpg",
+      "orm": "textures/designs/07_champagne_glitter_orm.jpg"
+    },
+    {
+      "id": "08_frost_ice_crystal",
+      "label": "Frost Ice Crystal",
+      "ribbon_color": "#EEFAFF",
+      "bow_color": "#EEFAFF",
+      "accent_color": "#8FD3F4",
+      "albedo": "textures/designs/08_frost_ice_crystal_albedo.jpg",
+      "normal": "textures/designs/08_frost_ice_crystal_normal.jpg",
+      "orm": "textures/designs/08_frost_ice_crystal_orm.jpg"
+    },
+    {
+      "id": "09_burgundy_velvet",
+      "label": "Burgundy Velvet",
+      "ribbon_color": "#DCA64B",
+      "bow_color": "#DCA64B",
+      "accent_color": "#6D1426",
+      "albedo": "textures/designs/09_burgundy_velvet_albedo.jpg",
+      "normal": "textures/designs/09_burgundy_velvet_normal.jpg",
+      "orm": "textures/designs/09_burgundy_velvet_orm.jpg"
+    },
+    {
+      "id": "10_starlight_black_gold",
+      "label": "Starlight Black & Gold",
+      "ribbon_color": "#F8B732",
+      "bow_color": "#F8B732",
+      "accent_color": "#14161F",
+      "albedo": "textures/designs/10_starlight_black_gold_albedo.jpg",
+      "normal": "textures/designs/10_starlight_black_gold_normal.jpg",
+      "orm": "textures/designs/10_starlight_black_gold_orm.jpg"
+    }
+  ]
+}
