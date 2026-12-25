@@ -61,7 +61,7 @@ function Brand() {
           Navidad <span>2026</span>
         </h1>
         <p>
-          Ai Labs <b>✦</b> El Salvador
+          El Salvador
         </p>
       </div>
     </div>
@@ -535,7 +535,7 @@ export default function Home() {
         </>
       ) : finale ? (
         <section className="final">
-          <h2>¡Feliz Navidad 2026! · Ai Labs</h2>
+          <h2>¡Feliz Navidad 2026!</h2>
           {(demo || midnightPassed) && (
             <button className="secondary glass" onClick={triggerLocal}>
               <RotateCcw />
