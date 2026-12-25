@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import dynamic from "next/dynamic";
 import { useCallback, useState, useEffect, useRef } from "react";
 import {
@@ -67,45 +67,7 @@ function Brand() {
     </div>
   );
 }
-function Countdown({ cross }: { cross: () => void }) {
-  const [seconds, setSeconds] = useState<number>();
-  useEffect(() => {
-    let offset = 0,
-      previous = Infinity,
-      synced = false,
-      alive = true,
-      fired = false;
-    function tick() {
-      if (!synced) return;
-      const diff = targetMs - Date.now() - offset;
-      setSeconds(Math.max(0, Math.ceil(diff / 1000)));
-      if (!fired && previous !== Infinity && previous > 0 && diff <= 0) {
-        fired = true;
-        cross();
-      }
-      previous = diff;
-    }
-    async function sync() {
-      const a = Date.now();
-      try {
-        const res = await fetch("/api/time", { cache: "no-store" });
-        const { nowMs } = await res.json();
-        if (alive && Number.isFinite(nowMs)) {
-          offset = nowMs - (a + Date.now()) / 2;
-          synced = true;
-          tick();
-        }
-      } catch {}
-    }
-    sync();
-    const refresh = setInterval(sync, 30000),
-      timer = setInterval(tick, 150);
-    return () => {
-      alive = false;
-      clearInterval(refresh);
-      clearInterval(timer);
-    };
-  }, [cross]);
+function Countdown({ seconds }: { seconds?: number }) {
   const parts = [86400, 3600, 60, 1];
   return (
     <div className="clock glass" role="timer">
@@ -271,10 +233,61 @@ export default function Home() {
     [finale, setFinale] = useState(false);
   const [ready, setReady] = useState(false),
     [loaded, setLoaded] = useState(false),
-    [pending, setPending] = useState(false);
+    [pending, setPending] = useState<number | null>(null);
+  const [seconds, setSeconds] = useState<number>();
+  const [midnightPassed, setMidnightPassed] = useState(false);
   const [message, notify] = useState("");
+  const clockOffsetRef = useRef(0);
+  const clockSyncedRef = useRef(false);
+  const midnightFiredRef = useRef(false);
   const onReady = useCallback(() => setReady(true), []);
-  const trigger = useCallback(() => setPending(true), []);
+  const triggerLocal = useCallback(() => setPending(0), []);
+
+  // Synchronized server clock so every visitor sees the exact same 00:00 show simultaneously
+  useEffect(() => {
+    let alive = true;
+    async function sync() {
+      const a = Date.now();
+      try {
+        const res = await fetch("/api/time", { cache: "no-store" });
+        const { nowMs } = await res.json();
+        if (alive && Number.isFinite(nowMs)) {
+          clockOffsetRef.current = nowMs - (a + Date.now()) / 2;
+          clockSyncedRef.current = true;
+        }
+      } catch {}
+    }
+    sync();
+    const refresh = setInterval(sync, 25000);
+    return () => {
+      alive = false;
+      clearInterval(refresh);
+    };
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!clockSyncedRef.current) return;
+      const serverNow = Date.now() + clockOffsetRef.current;
+      const diff = targetMs - serverNow;
+      setSeconds(Math.max(0, Math.ceil(diff / 1000)));
+      if (diff <= 0) {
+        setMidnightPassed(true);
+        if (!midnightFiredRef.current && ready && loaded && !demo) {
+          midnightFiredRef.current = true;
+          const sinceMs = Math.max(0, -diff);
+          const list = gifts.length ? gifts : preview(15);
+          const probe = schedule(list, 0);
+          // Join the live synchronized show at the exact server millisecond if still in progress
+          if (sinceMs < probe.end * 1000) {
+            setPending(sinceMs);
+          }
+        }
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [ready, loaded, demo, gifts]);
+
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     if (q.has("demo")) {
@@ -320,6 +333,7 @@ export default function Home() {
       clearInterval(id);
     };
   }, []);
+
   useEffect(() => {
     function change() {
       setFull(!!document.fullscreenElement);
@@ -335,38 +349,49 @@ export default function Home() {
   }, [message]);
   useEffect(() => {
     if (
+      demo &&
       ready &&
       loaded &&
       new URLSearchParams(location.search).get("autoplay") === "1"
     ) {
-      const id = setTimeout(trigger, 3500);
+      const id = setTimeout(triggerLocal, 3500);
       return () => clearTimeout(id);
     }
-  }, [ready, loaded, trigger]);
+  }, [demo, ready, loaded, triggerLocal]);
+
   useEffect(() => {
-    if (!ready || !loaded || !pending) return;
-    setPending(false);
+    if (!ready || !loaded || pending === null) return;
+    const offsetMs = pending;
+    setPending(null);
     setModal(false);
-    setFinale(false);
-    setShow(schedule(gifts.length ? gifts : preview(15), performance.now()));
+    const list = gifts.length ? gifts : preview(15);
+    const s = schedule(list, performance.now() - offsetMs);
+    setFinale(offsetMs >= s.logo * 1000);
+    setShow(s);
     setView({ mode: "Show" });
   }, [pending, ready, loaded, gifts]);
+
   const stop = useCallback(() => {
     setView({ mode: "Plaza" });
     setShow(null);
     setFinale(false);
   }, []);
+
   useEffect(() => {
     if (!show) return;
-    const logo = setTimeout(() => setFinale(true), show.logo * 1000);
-    const finish = setTimeout(stop, show.end * 1000);
+    const nowElapsedMs = performance.now() - show.start;
+    const toLogo = Math.max(0, show.logo * 1000 - nowElapsedMs);
+    const toEnd = Math.max(0, show.end * 1000 - nowElapsedMs);
+    const logo = setTimeout(() => setFinale(true), toLogo);
+    const finish = setTimeout(stop, toEnd);
     return () => {
       clearTimeout(logo);
       clearTimeout(finish);
     };
   }, [show, stop]);
+
   useEffect(() => {
-    window.__triggerMidnightShow = trigger;
+    window.__triggerMidnightShow = triggerLocal;
     window.__getShowState = () => {
       const t = show ? elapsed(show) : 0;
       return {
@@ -390,7 +415,8 @@ export default function Home() {
       delete window.__triggerMidnightShow;
       delete window.__getShowState;
     };
-  }, [ready, loaded, trigger, show, gifts, demo]);
+  }, [ready, loaded, triggerLocal, show, gifts, demo]);
+
   function focus(g: PublicGift) {
     setView({ mode: "Mi regalo", focus: g });
   }
@@ -440,7 +466,7 @@ export default function Home() {
       )}
       <header>
         <Brand />
-        <Countdown cross={trigger} />
+        <Countdown seconds={seconds} />
         <div className="status flex items-center">
           <div className="counter glass">
             <Gift />
@@ -478,10 +504,12 @@ export default function Home() {
                 {mine ? <TreePine /> : <Gift />}
                 {mine ? "Ver mi regalo" : "Agregar mi regalo"}
               </button>
-              <button className="secondary glass" onClick={trigger}>
-                <Sparkles />
-                Probar Show
-              </button>
+              {(demo || midnightPassed) && (
+                <button className="secondary glass" onClick={triggerLocal}>
+                  <Sparkles />
+                  {demo ? "Probar Show" : "Ver show de nuevo"}
+                </button>
+              )}
             </div>
             <nav className="glass flex items-center" aria-label="Cámara">
               {(["Plaza", "Mi regalo", "Cielo"] as const).map((mode, i) => {
@@ -508,10 +536,12 @@ export default function Home() {
       ) : finale ? (
         <section className="final">
           <h2>¡Feliz Navidad 2026! · Ai Labs</h2>
-          <button className="secondary glass" onClick={trigger}>
-            <RotateCcw />
-            Repetir show
-          </button>
+          {(demo || midnightPassed) && (
+            <button className="secondary glass" onClick={triggerLocal}>
+              <RotateCcw />
+              Repetir show
+            </button>
+          )}
         </section>
       ) : (
         <button className="end glass" onClick={stop}>
