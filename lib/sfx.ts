@@ -1,6 +1,18 @@
 let context: AudioContext | undefined;
 let noise: AudioBuffer;
+let bgm: HTMLAudioElement | undefined;
 let enabled = false;
+
+function getBgm() {
+  if (!bgm && typeof Audio !== "undefined") {
+    bgm = new Audio("/assets/navidad_bgm.mp3");
+    bgm.loop = true;
+    bgm.volume = 0.26;
+    bgm.preload = "auto";
+  }
+  return bgm;
+}
+
 export async function toggle() {
   if (!context) {
     context = new AudioContext();
@@ -10,9 +22,19 @@ export async function toggle() {
   }
   await context.resume();
   enabled = !enabled;
-  if (!enabled) await context.suspend();
+  const music = getBgm();
+  if (enabled) {
+    if (music) {
+      music.volume = 0.26;
+      music.play().catch(() => {});
+    }
+  } else {
+    if (music) music.pause();
+    await context.suspend();
+  }
   return enabled;
 }
+
 export function sound(
   kind: "open" | "launch" | "boom" | "finale",
   size: number,
