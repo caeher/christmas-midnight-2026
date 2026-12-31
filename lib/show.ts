@@ -1,19 +1,30 @@
-import type { PublicGift } from "./gifts";
+import type { PublicFirework } from "./fireworks";
 export type View = {
-  mode: "Plaza" | "Cielo" | "Mi regalo" | "Show";
-  focus?: PublicGift;
+  mode: "Plaza" | "Cielo" | "Mi fuego" | "Show";
+  focus?: PublicFirework;
 };
 export const clamp = (x: number) => Math.max(0, Math.min(1, x));
-export function schedule(gifts: PublicGift[], start: number) {
-  const span = Math.min(19, (gifts.length - 1) * 0.52);
-  const times = gifts.map((_, i) => {
-    const f = i / Math.max(1, gifts.length - 1);
-    return span * (1.24 * f - 0.24 * f * f);
+export function schedule(fireworks: PublicFirework[], start: number) {
+  // Spread consecutive shots across the skyline while preserving the actual
+  // launch coordinates. Keep times indexed by the original roster.
+  const count = fireworks.length;
+  const order = fireworks
+    .map((g, i) => ({ x: g.x, i }))
+    .sort((a, b) => a.x - b.x);
+  const ranks = order
+    .map((_, j) => j)
+    .sort((a, b) => ((a * 0.61803398875) % 1) - ((b * 0.61803398875) % 1));
+  const span =
+    Math.max(0, count - 1) * Math.max(0.39, 1.15 / (1 + count * 0.022));
+  const times = new Array<number>(count);
+  ranks.forEach((rank, i) => {
+    const f = i / Math.max(1, count - 1);
+    times[order[rank].i] = span * (1.16 * f - 0.16 * f * f);
   });
-  const launch = span + 1.5;
+  const launch = span + 5.35;
   const logo2Launch = launch + 5.8;
   return {
-    gifts,
+    fireworks,
     start,
     times,
     launch,

@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { mkdir, readFile, writeFile, rename } from "node:fs/promises";
-import { place, type PublicGift, type Input } from "./gifts";
+import { targetMs, place, type PublicFirework, type Input } from "./fireworks";
 
-type Entry = { ipHash: string; gift: PublicGift };
+type Entry = { ipHash: string; createdAt: number; firework: PublicFirework };
 const dir = process.env.DATA_DIR || path.join(process.cwd(), "data");
-const file = path.join(dir, "gifts.json");
+const file = path.join(dir, "fireworks.json");
 let cache: Entry[] | undefined;
 let queue = Promise.resolve();
 function serial<T>(action: () => Promise<T>) {
@@ -42,16 +42,17 @@ export function identify(headers: Headers) {
     headers.get("x-real-ip")?.trim() ||
     "127.0.0.1";
   return createHash("sha256")
-    .update((process.env.IP_SALT || "navidad-2026-sv-salt") + ":" + ip)
+    .update((process.env.IP_SALT || "newyear-2027-sv-salt") + ":" + ip)
     .digest("hex");
 }
 export function list(ipHash: string) {
   return serial(async () => {
     const entries = await read();
     return {
-      gifts: entries.map((e) => e.gift),
-      myGift: entries.find((e) => e.ipHash === ipHash)?.gift ?? null,
+      fireworks: entries.map((e) => e.firework),
+      myFirework: entries.find((e) => e.ipHash === ipHash)?.firework ?? null,
       totalCount: entries.length,
+      liveCount: entries.filter((e) => e.createdAt < targetMs).length,
     };
   });
 }
@@ -63,35 +64,37 @@ export function insert(ipHash: string, input: Input) {
       return {
         status: 409,
         body: {
-          error: "Ya agregaste un regalo desde esta conexión.",
-          myGift: existing.gift,
+          error: "Ya agregaste un fuego artificial desde esta conexión.",
+          myFirework: existing.firework,
         },
       };
-    const gift = {
+    const firework = {
       id: randomUUID(),
       ...input,
       ...place(
-        entries.map((e) => e.gift),
-        input.size,
+        entries.map((e) => e.firework),
+        input.fireworkId,
       ),
     };
-    const next = [...entries, { ipHash, gift }];
+    const next = [...entries, { ipHash, createdAt: Date.now(), firework }];
     await persist(next);
-    return { status: 201, body: { gift, totalCount: next.length } };
+    return { status: 201, body: { firework, totalCount: next.length } };
   });
 }
-export function renameGift(ipHash: string, name: string) {
+export function renameFirework(ipHash: string, name: string) {
   return serial(async () => {
     const entries = await read();
     const index = entries.findIndex((e) => e.ipHash === ipHash);
     if (index === -1)
       return {
         status: 404,
-        body: { error: "Aún no has agregado un regalo desde esta conexión." },
+        body: {
+          error: "Aún no has agregado un fuego artificial desde esta conexión.",
+        },
       };
-    const gift = { ...entries[index].gift, name };
-    const next = entries.map((e, i) => (i === index ? { ...e, gift } : e));
+    const firework = { ...entries[index].firework, name };
+    const next = entries.map((e, i) => (i === index ? { ...e, firework } : e));
     await persist(next);
-    return { status: 200, body: { gift } };
+    return { status: 200, body: { firework } };
   });
 }

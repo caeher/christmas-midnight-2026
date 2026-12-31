@@ -1,4 +1,4 @@
-import { targetMs } from "@/lib/gifts";
+import { targetMs } from "@/lib/fireworks";
 export const dynamic = "force-dynamic";
 export function GET() {
   const nowMs = Date.now();

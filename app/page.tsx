@@ -2,8 +2,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useState, useEffect, useRef } from "react";
 import {
-  Gift,
-  TreePine,
+  Rocket,
+  LocateFixed,
   Sparkles,
   Volume2,
   VolumeX,
@@ -15,51 +15,46 @@ import {
   RotateCcw,
   Check,
   Star,
-  Orbit,
-  Sun,
-  Flower,
   Pencil,
   PartyPopper as FireworkIcon,
 } from "lucide-react";
 import {
-  designs,
-  fireworks,
+  catalog,
+  cleanName,
   place,
   preview,
-  sizes,
   targetMs,
   validate,
   type Input,
-  type PublicGift,
-} from "@/lib/gifts";
+  type PublicFirework,
+} from "@/lib/fireworks";
 import { elapsed, schedule, type View, type Show } from "@/lib/show";
+import BurstPreview from "./BurstPreview";
 import { toggle } from "@/lib/sfx";
 const Scene = dynamic(() => import("@/scene/Scene"), { ssr: false });
 function Brand() {
   return (
     <div className="brand flex items-center">
       <svg
-        viewBox="0 0 50 60"
+        viewBox="0 0 48 48"
         width="46"
         fill="none"
         stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
+        strokeWidth="1.8"
         strokeLinecap="round"
         aria-hidden
       >
-        <path
-          d="M25 1l1.6 5.3L32 8l-5.4 1.6L25 15l-1.6-5.4L18 8l5.4-1.7Z"
-          fill="currentColor"
-          stroke="none"
-        />
-        <path d="M24 15 12 29q7 0 10-2M26 15l12 14q-7 0-10-2M17 30 7 40q11 0 17-4M33 30l10 10q-11 0-14-3M12 41 3 52q13 0 22-5 9 5 22 5L37 41M25 48v10" />
-        <path d="M8 19v6M5 22h6m30-8v7m-3.5-3.5h7" />
-        <circle cx="25" cy="31" r="1" fill="currentColor" />
+        {Array.from({ length: 12 }, (_, i) => (
+          <g key={i} transform={"rotate(" + i * 30 + " 24 24)"}>
+            <path d={i % 2 ? "M24 17V11" : "M24 16V6"} />
+            <circle cx="24" cy={i % 2 ? 7 : 2} r=".6" />
+          </g>
+        ))}
+        <path fill="currentColor" d="M24 20l1 3 3 1-3 1-1 3-1-3-3-1 3-1z" />
       </svg>
       <div>
         <h1>
-          Navidad <span>2026</span>
+          Año Nuevo <span>2027</span>
         </h1>
         <p>El Salvador</p>
       </div>
@@ -71,7 +66,7 @@ function Countdown({ seconds }: { seconds?: number }) {
   return (
     <div className="clock glass" role="timer">
       {seconds === 0 ? (
-        <strong>¡Feliz Navidad 2026!</strong>
+        <strong>¡Feliz Año Nuevo 2027!</strong>
       ) : (
         parts.map((unit, i) => (
           <div key={unit}>
@@ -117,11 +112,7 @@ function EditNameModal({
       <form
         onSubmit={async (e) => {
           e.preventDefault();
-          const checked = validate({
-            name,
-            size: "md",
-            designId: "01_classic_red_gold",
-          });
+          const checked = cleanName(name);
           if (!checked) {
             setError("Escribe un nombre de 1 a 28 caracteres.");
             return;
@@ -129,7 +120,7 @@ function EditNameModal({
           setBusy(true);
           setError("");
           try {
-            await save(checked.name);
+            await save(checked);
           } catch (err) {
             setBusy(false);
             setError(
@@ -146,7 +137,7 @@ function EditNameModal({
         >
           <X />
         </button>
-        <h2 id="edit-modal-title">Editar nombre del regalo</h2>
+        <h2 id="edit-modal-title">Editar nombre</h2>
         <label htmlFor="edit-name">Nuevo nombre</label>
         <input
           id="edit-name"
@@ -177,8 +168,7 @@ function Modal({
   demo: boolean;
 }) {
   const [name, setName] = useState(""),
-    [s, setSize] = useState(2),
-    [d, setDesign] = useState(0);
+    [s, setSelection] = useState(0);
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -199,8 +189,7 @@ function Modal({
           e.preventDefault();
           const input = validate({
             name,
-            size: sizes[s],
-            designId: designs[d].id,
+            fireworkId: catalog[s].id,
           });
           if (!input) {
             setError("Escribe un nombre de 1 a 28 caracteres.");
@@ -224,9 +213,7 @@ function Modal({
         >
           <X />
         </button>
-        <h2 id="modal-title">
-          {demo ? "Regalo de prueba" : "Agrega tu regalo"}
-        </h2>
+        <h2 id="modal-title">Elige tu fuego artificial</h2>
         <label htmlFor="name">Tu nombre</label>
         <input
           id="name"
@@ -239,68 +226,41 @@ function Modal({
           maxLength={56}
         />
         <fieldset>
-          <legend>Tamaño y fuego artificial</legend>
-          <div className="choices grid grid-cols-5">
-            {fireworks.map((p, i) => {
-              const Icon = [Star, Flower, FireworkIcon, Orbit, Sun][i];
-              const dim = Object.values(p.fits_gift_box_m)
-                .map((x) => Math.round(x * 100))
-                .join(" × ");
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={s === i}
-                  onClick={() => setSize(i)}
-                >
-                  <Icon />
-                  <b>{p.size.toUpperCase()}</b>
-                  <small>{dim} cm</small>
-                  <span>{p.label}</span>
-                  <small>{p.name}</small>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-        <fieldset>
           <legend>
-            Envoltura <span>· {designs[d].label}</span>
+            {demo ? "Prueba local · " : ""}
+            {catalog[s].label} <span>· {catalog[s].size.toUpperCase()}</span>
           </legend>
-          <div className="swatches grid grid-cols-5">
-            {designs.map((a, i) => (
+          <p className="description" aria-live="polite">
+            {catalog[s].description}
+          </p>
+          <div className="choices grid">
+            {catalog.map((p, i) => (
               <button
                 type="button"
-                title={a.label}
-                key={a.id}
-                aria-pressed={d === i}
-                onClick={() => setDesign(i)}
+                key={p.id}
+                aria-pressed={s === i}
+                onClick={() => setSelection(i)}
+                title={p.description}
               >
-                <span
-                  style={{
-                    backgroundImage: "url(/assets/" + a.albedo + ")",
-                    borderColor: a.accent_color,
-                  }}
-                >
-                  {d === i && <Check />}
-                </span>
-                {a.label}
+                <BurstPreview index={i} />
+                <span>{p.label}</span>
+                <small>{p.size.toUpperCase()}</small>
               </button>
             ))}
           </div>
         </fieldset>
         {error && <p role="alert">{error}</p>}
         <button disabled={busy} className="primary w-full">
-          <Gift />
-          {busy ? "Colocando regalo…" : "Colocar bajo el árbol"}
+          <Rocket />
+          {busy ? "Guardando…" : "Lanzar a la medianoche"}
         </button>
       </form>
     </dialog>
   );
 }
 export default function Home() {
-  const [gifts, setGifts] = useState<PublicGift[]>([]),
-    [mine, setMine] = useState<PublicGift>();
+  const [fireworks, setFireworks] = useState<PublicFirework[]>([]),
+    [mine, setMine] = useState<PublicFirework>();
   const [modal, setModal] = useState(false),
     [editModal, setEditModal] = useState(false),
     [demo, setDemo] = useState(false);
@@ -325,45 +285,61 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     async function sync() {
-      const a = Date.now();
+      const a = performance.now();
       try {
         const res = await fetch("/api/time", { cache: "no-store" });
         const { nowMs } = await res.json();
         if (alive && Number.isFinite(nowMs)) {
-          clockOffsetRef.current = nowMs - (a + Date.now()) / 2;
+          clockOffsetRef.current = nowMs - (a + performance.now()) / 2;
           clockSyncedRef.current = true;
         }
       } catch {}
     }
     sync();
     const refresh = setInterval(sync, 25000);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       alive = false;
       clearInterval(refresh);
+      document.removeEventListener("visibilitychange", sync);
     };
   }, []);
 
   useEffect(() => {
     const timer = setInterval(() => {
       if (!clockSyncedRef.current) return;
-      const serverNow = Date.now() + clockOffsetRef.current;
+      const serverNow = performance.now() + clockOffsetRef.current;
       const diff = targetMs - serverNow;
       setSeconds(Math.max(0, Math.ceil(diff / 1000)));
       if (diff <= 0) {
         setMidnightPassed(true);
         if (!midnightFiredRef.current && ready && loaded && !demo) {
           midnightFiredRef.current = true;
-          const sinceMs = Math.max(0, -diff);
-          const list = gifts.length ? gifts : preview(15);
-          const probe = schedule(list, 0);
-          if (sinceMs < probe.end * 1000) {
-            setPending(sinceMs);
-          }
+          const start = targetMs - clockOffsetRef.current;
+          // Read the final pre-midnight roster, including signups since the last poll.
+          const join = (roster: PublicFirework[]) => {
+            const s = schedule(roster.length ? roster : preview(15), start);
+            if (elapsed(s) >= s.end) return;
+            setModal(false);
+            setEditModal(false);
+            setFinale(elapsed(s) >= s.logo);
+            setShow(s);
+            setView({ mode: "Show" });
+          };
+          fetch("/api/fireworks", { cache: "no-store" })
+            .then(async (res) => {
+              if (!res.ok) throw Error();
+              const data = await res.json();
+              join(data.fireworks.slice(0, data.liveCount));
+            })
+            .catch(() => {
+              midnightFiredRef.current = false;
+            });
         }
       }
     }, 100);
     return () => clearInterval(timer);
-  }, [ready, loaded, demo, gifts]);
+  }, [ready, loaded, demo]);
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -373,36 +349,38 @@ export default function Home() {
         Math.max(0, Math.floor(Number(q.get("demo")) || 0)),
       );
       setDemo(true);
-      setGifts(preview(n));
+      setFireworks(preview(n));
       setLoaded(true);
       return;
     }
     let active = true;
     async function poll() {
       try {
-        const res = await fetch("/api/gifts", { cache: "no-store" });
+        const res = await fetch("/api/fireworks", { cache: "no-store" });
         if (!res.ok) throw Error();
         const data = await res.json();
         if (active) {
-          setGifts((prev) =>
+          setFireworks((prev) =>
             prev.length === data.totalCount &&
             prev.every(
               (g, i) =>
-                g.id === data.gifts[i]?.id && g.name === data.gifts[i]?.name,
+                g.id === data.fireworks[i]?.id &&
+                g.name === data.fireworks[i]?.name,
             )
               ? prev
-              : data.gifts,
+              : data.fireworks,
           );
           setMine((last) =>
-            last?.id === data.myGift?.id && last?.name === data.myGift?.name
+            last?.id === data.myFirework?.id &&
+            last?.name === data.myFirework?.name
               ? last
-              : (data.myGift ?? undefined),
+              : (data.myFirework ?? undefined),
           );
         }
       } catch {
         if (active)
           notify(
-            "No se pudieron actualizar los regalos. Volveremos a intentar.",
+            "No se pudieron actualizar los fuegos artificiales. Volveremos a intentar.",
           );
       } finally {
         if (active) setLoaded(true);
@@ -447,12 +425,12 @@ export default function Home() {
     setPending(null);
     setModal(false);
     setEditModal(false);
-    const list = gifts.length ? gifts : preview(15);
+    const list = fireworks.length ? fireworks : preview(15);
     const s = schedule(list, performance.now() - offsetMs);
     setFinale(offsetMs >= s.logo * 1000);
     setShow(s);
     setView({ mode: "Show" });
-  }, [pending, ready, loaded, gifts]);
+  }, [pending, ready, loaded, fireworks]);
 
   const stop = useCallback(() => {
     setView({ mode: "Plaza" });
@@ -488,7 +466,8 @@ export default function Home() {
               ? "rocket"
               : "waves",
         elapsed: t,
-        total: show?.gifts.length ?? gifts.length,
+        total: show?.fireworks.length ?? fireworks.length,
+        launched: show?.times.filter((v) => v <= t).length ?? 0,
         opened: show?.times.filter((v) => v <= t).length ?? 0,
         duration: show?.end ?? 0,
         demo,
@@ -498,64 +477,72 @@ export default function Home() {
       delete window.__triggerMidnightShow;
       delete window.__getShowState;
     };
-  }, [ready, loaded, triggerLocal, show, gifts, demo]);
+  }, [ready, loaded, triggerLocal, show, fireworks, demo]);
 
-  function focus(g: PublicGift) {
-    setView({ mode: "Mi regalo", focus: g });
+  function focus(g: PublicFirework) {
+    setView({ mode: "Mi fuego", focus: g });
   }
   function mineClick() {
     if (mine) focus(mine);
     else setModal(true);
   }
   async function submit(input: Input) {
-    let gift: PublicGift;
-    if (demo) gift = { ...input, id: "local", ...place(gifts, input.size) };
+    let firework: PublicFirework;
+    if (demo)
+      firework = {
+        ...input,
+        id: "local",
+        ...place(fireworks, input.fireworkId),
+      };
     else {
-      const res = await fetch("/api/gifts", {
+      const res = await fetch("/api/fireworks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       }).catch(() => null);
       if (!res) throw Error("Revisa tu conexión y vuelve a intentarlo.");
       const body = await res.json();
-      if (!res.ok && !body.myGift) throw Error(body.error);
-      gift = body.gift ?? body.myGift;
+      if (!res.ok && !body.myFirework) throw Error(body.error);
+      firework = body.firework ?? body.myFirework;
       if (body.error) notify(body.error);
     }
-    setMine(gift);
-    setGifts((prev) =>
-      prev.some((g) => g.id === gift.id) ? prev : [...prev, gift],
+    setMine(firework);
+    setFireworks((prev) =>
+      prev.some((g) => g.id === firework.id) ? prev : [...prev, firework],
     );
     setModal(false);
-    focus(gift);
+    focus(firework);
   }
   async function saveName(name: string) {
     if (!mine) return;
-    let updated: PublicGift;
+    let updated: PublicFirework;
     if (demo) {
       updated = { ...mine, name };
     } else {
-      const res = await fetch("/api/gifts", {
+      const res = await fetch("/api/fireworks", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),
       }).catch(() => null);
       if (!res) throw Error("Revisa tu conexión y vuelve a intentarlo.");
       const body = await res.json();
-      if (!res.ok) throw Error(body.error || "No se pudo actualizar el nombre.");
-      updated = body.gift;
+      if (!res.ok)
+        throw Error(body.error || "No se pudo actualizar el nombre.");
+      updated = body.firework;
     }
     setMine(updated);
-    setGifts((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+    setFireworks((prev) =>
+      prev.map((g) => (g.id === updated.id ? updated : g)),
+    );
     setEditModal(false);
     notify("Nombre actualizado.");
     focus(updated);
   }
-  const shown = show?.gifts ?? gifts;
+  const shown = show?.fireworks ?? fireworks;
   return (
-    <main id="plaza">
+    <main id="plaza" className={show ? "playing" : undefined}>
       <Scene
-        gifts={shown}
+        entries={shown}
         mine={mine}
         view={view}
         show={show}
@@ -565,7 +552,7 @@ export default function Home() {
       <div className="shade" />
       {!ready && (
         <div className="loading">
-          <TreePine />
+          <FireworkIcon />
           Encendiendo la plaza…
         </div>
       )}
@@ -574,11 +561,13 @@ export default function Home() {
         <Countdown seconds={seconds} />
         <div className="status flex items-center">
           <div className="counter glass">
-            <Gift />
+            <Rocket />
             <span>
               {shown.length}{" "}
               <span>
-                {shown.length === 1 ? "regalo" : "regalos"} bajo el árbol
+                {shown.length === 1
+                  ? "fuego artificial"
+                  : "fuegos artificiales"}
               </span>
             </span>
           </div>
@@ -606,8 +595,8 @@ export default function Home() {
           <footer>
             <div className="actions flex items-center justify-center">
               <button className="primary" onClick={mineClick}>
-                {mine ? <TreePine /> : <Gift />}
-                {mine ? "Ver mi regalo" : "Agregar mi regalo"}
+                {mine ? <FireworkIcon /> : <Rocket />}
+                {mine ? "Ver mi fuego artificial" : "Elige tu fuego artificial"}
               </button>
               {mine && (
                 <button
@@ -621,19 +610,19 @@ export default function Home() {
               {(demo || midnightPassed) && (
                 <button className="secondary glass" onClick={triggerLocal}>
                   <Sparkles />
-                  {demo ? "Probar Show" : "Ver show de nuevo"}
+                  Ver show de nuevo
                 </button>
               )}
             </div>
             <nav className="glass flex items-center" aria-label="Cámara">
-              {(["Plaza", "Mi regalo", "Cielo"] as const).map((mode, i) => {
-                const Icon = [MapPin, Gift, Star][i];
+              {(["Plaza", "Mi fuego", "Cielo"] as const).map((mode, i) => {
+                const Icon = [MapPin, LocateFixed, Star][i];
                 return (
                   <button
                     aria-pressed={view.mode === mode}
                     key={mode}
                     onClick={() =>
-                      mode === "Mi regalo" ? mineClick() : setView({ mode })
+                      mode === "Mi fuego" ? mineClick() : setView({ mode })
                     }
                   >
                     <Icon />
@@ -649,11 +638,11 @@ export default function Home() {
         </>
       ) : finale ? (
         <section className="final">
-          <h2>¡Feliz Navidad 2026!</h2>
+          <h2>¡Feliz Año Nuevo 2027!</h2>
           {(demo || midnightPassed) && (
             <button className="secondary glass" onClick={triggerLocal}>
               <RotateCcw />
-              Repetir show
+              Ver show de nuevo
             </button>
           )}
         </section>

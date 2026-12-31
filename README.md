@@ -1,23 +1,19 @@
-# Navidad 2026 · Ai Labs
+# Año Nuevo 2027 · El Salvador
 
-A December night in El Salvador, built with Next.js App Router, TypeScript, Tailwind CSS, React Three Fiber, Three.js and drei. All fonts, GLBs, PBR textures and the 273-dot finale are served locally. A WebGL 2 browser is required.
+The open-air plaza uses Next.js, React Three Fiber and WebGL 2. The models, fonts and finale patterns are local. The sound button starts an original eight-bar Web Audio loop and enables launch effects.
 
 ## Local development
 
-Use Node.js 22.13+ and npm. Run these commands from the web directory.
+Run `npm ci` and `npm run dev` with Node.js 22.13+ and npm. Open [the plaza](http://localhost:3000). Drag to orbit, pinch or scroll to zoom, and select a launcher to focus it.
 
-```sh
-npm ci
-npm run dev
-```
+The browser estimates server time with `/api/time` and a round-trip midpoint. The live show begins at 00:00 on January 1, 2027 in El Salvador (06:00 UTC). Its roster includes entries registered before midnight. Late arrivals join at the current elapsed time. Replays include later additions. Empty shows use 15 local entries.
 
-Open [the plaza](http://localhost:3000). Drag to orbit and pinch or scroll to zoom. Sound starts muted. The clock follows the server and starts the show on crossing midnight on December 25 in America/El_Salvador (06:00 UTC). Visitors arriving afterward can replay it with **Probar Show**.
+## Preview
 
-## Recording
-
-- [100 gifts](http://localhost:3000/?demo=100) generates a local scene. Demo additions also stay local. The only live API used in demo mode is the clock.
-- [Automatic recording preview](http://localhost:3000/?demo=100&autoplay=1) starts 3.5 seconds after scene readiness. The show runs for about 30 seconds. Enable audio manually if needed.
-- In the browser console, use `window.__getShowState()` for readiness, phase, elapsed seconds, opened and total counts. Call `window.__triggerMidnightShow()` to start or replay. A preview with no gifts uses 15 temporary gifts.
+- [100 launchers](http://localhost:3000/?demo=100) uses every model. Creating and renaming entries stays local. Only the clock uses a live API.
+- [Autoplay](http://localhost:3000/?demo=100&autoplay=1) starts 3.5 seconds after scene readiness.
+- In the browser console, use `window.__getShowState()` to inspect playback and `window.__triggerMidnightShow()` to replay.
+- The sibling script `../fireworks/build_newyear_fireworks.py` generates the seven new models with Python 3.12, Pillow, NumPy and Blender 5.3.1. Use `--verify` for re-import checks only. The manifest stores original GLB dimensions in meters, a display scale multiplier and the scaled footprint in meters.
 
 ## Production and checks
 
@@ -31,4 +27,4 @@ npm start
 
 The smoke test starts its own production server on a spare loopback port, tests the APIs, restarts the process and removes its temporary store. For a Linux deployment with persistent data see [DEPLOY.md](DEPLOY.md).
 
-`GET /api/gifts` returns public gifts, the caller's gift and a count. `POST /api/gifts` accepts JSON with `name`, `size` and `designId`. The server checks the supplied manifests. Names are public. Connections sharing a public IP share a single gift. The default file is `data/gifts.json`. Run one server process per store.
+Use `GET /api/fireworks` for the public roster, caller’s entry, total count and pre-midnight count. Send `name` and `fireworkId` to POST, or `name` to PATCH. Names are public. Visitors sharing an IP share one entry. Set a stable private `IP_SALT` and configure the trusted reverse proxy before launch. Run one process per store. The default file is `data/fireworks.json`.

@@ -271,13 +271,13 @@ footer,
   padding: 0 28px;
 }
 .primary {
-  background: linear-gradient(#ef4757, #bd132e);
-  border: 1px solid #ff8b86;
+  background: linear-gradient(#ffe8ac, #efb859);
+  border: 1px solid #ffeabb;
   box-shadow:
-    0 5px 30px #bc002759,
+    0 5px 30px #e1932245,
     0 3px 6px #12031f5c,
     inset 0 1px #ffebc347;
-  color: #fff;
+  color: #27172a;
 }
 .primary svg,
 .secondary svg {
@@ -445,64 +445,54 @@ legend span {
   color: var(--gold);
   font-weight: 400;
 }
-.choices,
-.swatches {
-  gap: 9px;
+.description {
+  color: #d9dcf2;
+  font-size: 14px;
+  min-height: 24px;
+  margin-bottom: 10px;
 }
-.choices button,
-.swatches button {
+.choices {
+  gap: 8px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.choices button {
+  position: relative;
   flex-direction: column;
-  font-size: 12px;
-  gap: 4px;
-  border-radius: 12px;
-  text-align: center;
-  line-height: 1.2;
-  padding: 9px 2px;
-  border: 1px solid #ffffff29;
-  background: #ffffff07;
-  justify-content: flex-start;
+  gap: 3px;
+  padding: 5px 5px 9px;
+  background: #070e27a6;
+  border: 1px solid #ffffff26;
+  border-radius: 13px;
+  font-size: 13px;
+  line-height: 1.14;
+}
+.choices canvas {
+  width: 80px;
+  height: 60px;
 }
 .choices small {
-  display: block;
-  font-size: 10px;
-  color: #c9cce0;
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  color: #e2c691;
 }
-.choices b {
-  font-size: 15px;
-}
-.choices svg {
+.choices button[aria-pressed="true"] {
+  background: radial-gradient(#6a423b8c, #221d2e);
   color: var(--gold);
-  margin: 2px;
-}
-fieldset button[aria-pressed="true"] {
-  background: #ffce691f;
   border-color: var(--gold);
-  color: var(--gold);
 }
-.swatches button {
-  border: 0;
-  font-size: 11px;
-  padding: 4px;
+.actions {
+  flex-wrap: wrap;
+  max-width: 95vw;
+  width: max-content;
 }
-.swatches span {
-  height: 48px;
-  width: 100%;
-  border: 2px solid;
-  border-radius: 8px;
-  background-size: cover;
-  display: grid;
-  place-items: center;
+dialog form {
+  padding: 24px;
 }
-.swatches svg {
-  background: #101026;
-  color: white;
-  border-radius: 50%;
-  padding: 3px;
-  width: 25px;
-  height: 25px;
-}
-.swatches button[aria-pressed="true"] {
-  outline: 2px solid var(--gold);
+dialog h2 {
+  padding-right: 34px;
 }
 [role="alert"] {
   color: #ffa7ad;
@@ -627,19 +617,40 @@ fieldset button[aria-pressed="true"] {
     right: 13px;
     top: 16px;
   }
-  .choices,
-  .swatches {
+  .choices {
     gap: 5px;
+    grid-template-columns: repeat(3, 1fr);
   }
-  .choices button,
-  .swatches button {
-    font-size: 10px;
+  .choices button {
+    font-size: 11px;
+    min-height: 77px;
+  }
+  .choices canvas {
+    width: 56px;
+    height: 42px;
   }
   .choices small {
-    font-size: 9px;
+    font-size: 8px;
+    right: 5px;
   }
-  .swatches span {
-    height: 37px;
+  .description {
+    min-height: 36px;
+    font-size: 13px;
+  }
+  dialog form {
+    padding: 16px 12px;
+  }
+  .actions .primary {
+    flex-basis: 100%;
+    max-width: max-content;
+  }
+  .actions .secondary {
+    height: 38px;
+    font-size: 12px;
+    padding: 0 12px;
+  }
+  nav button {
+    padding-inline: 11px;
   }
 }
 @media (max-height: 630px) and (orientation: landscape) {
@@ -695,5 +706,47 @@ fieldset button[aria-pressed="true"] {
   }
   .actions svg {
     width: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand h1 {
+    font-size: 21px;
+  }
+  .brand svg {
+    width: 24px;
+  }
+  .actions .secondary svg {
+    display: none;
+  }
+  .actions .secondary {
+    padding-inline: 10px;
+  }
+  nav button {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  footer {
+    max-width: 99vw;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .actions .primary {
+    flex-basis: auto;
+  }
+}
+
+.playing .clock {
+  display: none;
+}
+@media (max-height: 630px) and (orientation: landscape) {
+  .brand h1 {
+    font-size: 18px;
+  }
+  .brand svg {
+    width: 23px;
   }
 }

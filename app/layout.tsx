@@ -2,9 +2,9 @@ import "@fontsource-variable/outfit";
 import "@fontsource-variable/cormorant-garamond";
 import "./globals.css";
 export const metadata = {
-  title: "Navidad 2026 · El Salvador",
+  title: "Año Nuevo 2027 · El Salvador",
   description:
-    "Celebra la medianoche en El Salvador. Deja tu regalo bajo el árbol y enciende el cielo.",
+    "Celebra la medianoche en El Salvador. Elige tu fuego artificial y enciende el cielo.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

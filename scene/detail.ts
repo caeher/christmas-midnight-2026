@@ -25,10 +25,3 @@ export function reduced(
   result.setIndex(new T.BufferAttribute(index, 1));
   return result;
 }
-export function launchModel(source: T.Group) {
-  const model = source.clone();
-  model.traverse((m) => {
-    if (m instanceof T.Mesh) m.geometry = reduced(m.geometry, 0.16, 0.015);
-  });
-  return model;
-}

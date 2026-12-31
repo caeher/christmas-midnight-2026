@@ -4,13 +4,13 @@ Use a single Node.js 22.13+ process behind Nginx with a writable persistent dire
 
 ## Linux
 
-Set a private, stable `IP_SALT` in the service environment before the first gift. Changing it resets recognition of existing visitors. Use the same environment on every restart. Keep the server clock synchronized.
+Set a private, stable `IP_SALT` in the service environment before the first firework. Changing it resets recognition of existing visitors. Use the same environment on every restart. Keep the server clock synchronized.
 
 ```sh
-npm ci && npm run build && PORT=3000 DATA_DIR=/root/navidad-2026/data npm start
+npm ci && npm run build && PORT=3000 DATA_DIR=/root/newyear-2027/data npm start
 ```
 
-For a non-root service, choose a directory owned by its service account, e.g. `/var/lib/navidad-2026`. Use `npm start -- -H 127.0.0.1` behind Nginx to keep port 3000 private. Back up `gifts.json` and keep it outside the public web root.
+For a non-root service, choose a directory owned by its service account, e.g. `/var/lib/newyear-2027`. Use `npm start -- -H 127.0.0.1` behind Nginx to keep port 3000 private. Back up `fireworks.json` and keep it outside the public web root.
 
 For Windows PowerShell after building, use `$env:PORT="3000"`, set `$env:DATA_DIR` to a writable absolute path and run `npm start`.
 

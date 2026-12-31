@@ -268,7 +268,7 @@ function surroundings(source: T.Group) {
   );
   const stone = stones();
   const ground = new T.Mesh(
-    new T.CircleGeometry(11.5, 128),
+    new T.RingGeometry(0, 11.5, 128, 32),
     new T.MeshStandardMaterial({
       map: stone,
       bumpMap: stone,
@@ -281,11 +281,22 @@ function surroundings(source: T.Group) {
   ground.position.y = -0.004;
   group.add(ground);
   const edge = new T.Mesh(
-    new T.RingGeometry(10, 22, 100),
+    new T.RingGeometry(10, 58, 100, 24),
     new T.MeshBasicMaterial({ color: "#251a28" }),
   );
   edge.rotation.x = -Math.PI / 2;
   edge.position.y = -0.01;
+  // The sky camera clips lamps between the viewer and the plaza. Clamp only
+  // floor depth to the near plane so the paving continues into the foreground.
+  for (const floor of [ground, edge]) {
+    floor.material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+       gl_Position.z = max(gl_Position.z, -gl_Position.w + 0.00001);`,
+      );
+    };
+  }
   group.add(edge);
   const medallion = new T.Mesh(
     new T.PlaneGeometry(2.58, 2.58),

@@ -1,9 +1,12 @@
-import { validate } from "@/lib/gifts";
-import { identify, list, insert, renameGift } from "@/lib/store";
+import { cleanName, validate } from "@/lib/fireworks";
+import { identify, list, insert, renameFirework } from "@/lib/store";
 export const dynamic = "force-dynamic";
 const failure = () =>
   Response.json(
-    { error: "No se pudo acceder a los regalos. Inténtalo de nuevo." },
+    {
+      error:
+        "No se pudo acceder a los fuegos artificiales. Inténtalo de nuevo.",
+    },
     { status: 500 },
   );
 export async function GET(request: Request) {
@@ -19,7 +22,7 @@ export async function POST(request: Request) {
   const input = validate(await request.json().catch(() => null));
   if (!input)
     return Response.json(
-      { error: "Revisa el nombre, tamaño y diseño." },
+      { error: "Revisa el nombre y el fuego artificial." },
       { status: 400 },
     );
   try {
@@ -30,21 +33,19 @@ export async function POST(request: Request) {
   }
 }
 export async function PATCH(request: Request) {
-  const raw = (await request.json().catch(() => null)) as { name?: unknown } | null;
-  const checked = validate({
-    name: raw?.name,
-    size: "md",
-    designId: "01_classic_red_gold",
-  });
+  const raw = (await request.json().catch(() => null)) as {
+    name?: unknown;
+  } | null;
+  const checked = cleanName(raw?.name);
   if (!checked)
     return Response.json(
       { error: "Escribe un nombre de 1 a 28 caracteres." },
       { status: 400 },
     );
   try {
-    const { body, status } = await renameGift(
+    const { body, status } = await renameFirework(
       identify(request.headers),
-      checked.name,
+      checked,
     );
     return Response.json(body, { status });
   } catch {

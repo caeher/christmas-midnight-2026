@@ -1,12 +1,12 @@
 import * as T from "three";
 import { useMemo, useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import { dimensions, fireworks, sizes } from "@/lib/gifts";
+import { profile, height, type Profile } from "@/lib/fireworks";
 import { type Show, clamp, elapsed } from "@/lib/show";
 import { sound } from "@/lib/sfx";
 import dots from "@/public/assets/data/ailabs_logo_dots.json";
 import usecromaDots from "@/public/assets/data/usecroma_logo_dots.json";
-import { seeded, tau } from "./art";
+import { pattern } from "@/lib/patterns";
 
 const V = T.Vector3;
 const colors = new Map<string, T.Color>();
@@ -15,7 +15,7 @@ function color(hex: string) {
   return colors.get(hex)!;
 }
 function particles() {
-  const max = 55000,
+  const max = 6000,
     xyz = new T.BufferAttribute(new Float32Array(max * 3), 3),
     tint = new T.BufferAttribute(new Float32Array(max * 4), 4);
   const geometry = new T.BufferGeometry();
@@ -57,126 +57,152 @@ function particles() {
   }
   return { points, add, flush };
 }
-function shape(index: number) {
-  const p = fireworks[index],
-    random = seeded(index + 57);
-  return Array.from({ length: p.particle_count }, (_, i) => {
-    const f = i / p.particle_count;
-    let x = 0,
-      y = 0,
-      z = 0,
-      delay = 0,
-      gravity = p.gravity;
-    let tint = p.primary_colors[i % p.primary_colors.length];
-    if (index === 0) {
-      const n = Math.floor(f * 10),
-        k = f * 10 - n;
-      for (let j = 0; j < 2; j++) {
-        const a = ((n + j) * tau) / 10,
-          r = ((n + j) % 2 ? 0.43 : 1) * (j ? k : 1 - k);
-        x += Math.sin(a) * r;
-        y += Math.cos(a) * r;
-      }
-      z = (random() - 0.5) * 0.16;
-    } else if (index === 3) {
-      const a = f * tau * 2.5;
-      if (f < 0.8) {
-        const r = f < 0.4 ? 1 : 0.67;
-        x = r * Math.cos(a);
-        y = r * Math.sin(a);
-        z = 0.22 * Math.cos(a);
-      } else {
-        const b = (Math.floor(i % 6) * tau) / 6;
-        x = Math.cos(b) * (f - 0.8) * 5.8;
-        y = Math.sin(b) * (f - 0.8) * 5.8;
-        tint = "#ffffff";
-      }
-    } else {
-      const willow = index === 2;
-      const n = willow
-        ? Math.floor(i / 15)
-        : index === 4
-          ? Math.floor(i / 6)
-          : i;
-      const a = n * 2.39996,
-        b = willow
-          ? 0.15 + (n % 11) * 0.081
-          : 1 -
-            (2 * n) / (index === 4 ? p.particle_count / 6 : p.particle_count);
-      const r = willow ? 1 : 0.6 + random() * 0.48;
-      x = Math.cos(a) * Math.sqrt(1 - b * b) * r;
-      z = Math.sin(a) * Math.sqrt(1 - b * b) * r;
-      y = b * r;
-      delay = willow
-        ? (i % 15) * 0.018
-        : index === 4
-          ? (i % 6) * 0.017
-          : random() * 0.05;
-      if (willow) gravity *= 2.6;
-      if (index === 4) tint = p.primary_colors[n % 5];
-    }
-    return {
-      x,
-      y,
-      z,
-      delay,
-      gravity,
-      c: color(tint),
-      spark: random(),
-      size: 0.06 + random() * 0.09,
-    };
+
+// Static attributes are shared between launches. The GPU evaluates each
+// trajectory at an absolute timestamp, even when joining mid-flight.
+function burstGeometry(p: Profile, shot: number) {
+  const seeds = pattern(p, shot);
+  const geo = new T.BufferGeometry();
+  const attr = (name: string, n: number, values: number[]) =>
+    geo.setAttribute(name, new T.Float32BufferAttribute(values, n));
+  attr(
+    "position",
+    3,
+    seeds.flatMap((s) => [s.x, s.y, s.z]),
+  );
+  attr(
+    "spark",
+    4,
+    seeds.flatMap((s) => [s.phase, s.size, s.dx, s.dy]),
+  );
+  attr(
+    "hue",
+    4,
+    seeds.flatMap((s) => [...color(s.color).toArray(), s.tail]),
+  );
+  attr(
+    "accent",
+    3,
+    seeds.flatMap((s) => color(s.secondary).toArray()),
+  );
+  return geo;
+}
+function burstMaterial(p: Profile) {
+  const code = p.burst_shape;
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    uniforms: {
+      age: { value: 0 },
+      resolution: { value: 800 },
+      radius: { value: p.burst_radius_m },
+      gravity: { value: p.gravity },
+      trail: { value: p.trail_length },
+    },
+    defines: {
+      CROSS: +(code === "crossette"),
+      STROBE: +(code === "strobe_glitter"),
+      CRACKLE: +p.secondary_crackle,
+      ARCH: +["willow", "kamuro", "golden_palm"].includes(code),
+    },
+    vertexShader: `
+ attribute vec4 spark,hue;
+ attribute vec3 accent;
+ varying vec4 light;
+ uniform float age,resolution,radius,gravity,trail;
+ void main(){
+ float tail=hue.a;
+ float t=max(0.,age-tail*trail*.38);
+ float k=1.-pow(1.-t,4.);
+ float alpha=(1.-smoothstep(.45,1.,age))*(.84+.16*sin(32.*age+spark.x*60.));
+ float diameter=spark.y*1.25;
+ vec3 rgb=hue.rgb;
+ #if ARCH
+ k=1.-pow(1.-t,2.6);
+ diameter*=1.46-.88*tail;
+ alpha*=.91-.62*tail;
+ #endif
+ vec3 q=position*k;
+ q.y-=gravity*t*t;
+ #if CROSS
+ float split=smoothstep(.32,.7,age);
+ q=position*(1.-pow(max(0.,1.-age*2.5),2.));
+ q.xy+=spark.zw*split*(1.-tail*.94);
+ q.y-=gravity*age*age;
+ rgb=mix(rgb,accent,split*(1.-tail));
+ alpha*=mix(step(tail,.001)*.32,.88,smoothstep(.32,.42,age));
+ #endif
+ #if STROBE
+ float flash=smoothstep(.5,.96,sin(age*122.+spark.x*47.));
+ alpha*=.045+1.55*flash;
+ diameter*=.7+flash;
+ #endif
+ #if CRACKLE
+ float burst=fract(age*6.+spark.x*9.);
+ if(age>.45 && spark.x>.69 && burst<.66){
+ q.xy+=vec2(sin(spark.x*800.),cos(spark.x*800.))*.19*burst;
+ rgb=accent;alpha*=2.2*(1.-burst);diameter*=1.45;
+ }
+ #endif
+ vec4 eye=modelViewMatrix*vec4(q*radius,1.);
+ gl_Position=projectionMatrix*eye;
+ gl_PointSize=clamp(diameter*resolution*projectionMatrix[1][1]*.5/-eye.z,3.,90.);
+ light=vec4(rgb,alpha*smoothstep(.0,.035,t));
+ }`,
+    fragmentShader: `
+ varying vec4 light;
+ void main(){
+ float r=length(gl_PointCoord-.5)*2.;
+ float halo=pow(max(0.,1.-r),2.4);
+ float core=1.-smoothstep(.09,.32,r);
+ gl_FragColor=vec4(light.rgb+.035*core,light.a*(core+.63*halo));
+ #include <colorspace_fragment>
+ }`,
   });
 }
-const patterns = sizes.map((_, i) => shape(i));
-const logo = dots.dots.map((d) => ({ ...d, c: color(d.color) }));
-const logo2 = usecromaDots.dots.map((d) => ({ ...d, c: color(d.color) }));
-function plan(show: Show, models: T.Group[]) {
+
+const logos = [dots.dots, usecromaDots.dots].map((list) =>
+  list.map((d) => ({ ...d, c: color(d.color) })),
+);
+const flight = 1.22;
+function plan(show: Show) {
   const root = new T.Group();
-  const events = show.gifts.map((g, i) => {
-    const n = sizes.indexOf(g.size),
-      h = dimensions(g.size).height;
-    const from = new V(g.x, h * 0.71, g.z);
-    const to = new V(
-      show.gifts.length === 1 ? 0 : Math.sin(i * 2.4 + 0.4) * 3.92,
-      4.65 + n * 0.775 + 0.85 * Math.cos(i * 4.1),
-      -1.1 + Math.sin(i * 17) * 1.25,
-    );
-    const model = models[n].clone();
-    model.visible = false;
-    root.add(model);
-    return { n, from, to, model, start: show.times[i], final: false as false | "ailabs" | "usecroma" };
+  const buffers = new Map<string, T.BufferGeometry>();
+  const events = show.fireworks.flatMap((g, i) => {
+    const p = profile(g.fireworkId),
+      roman = p.burst_shape === "roman_candle";
+    return Array.from({ length: roman ? 5 : 1 }, (_, shot) => {
+      const key = p.id + shot;
+      if (!buffers.has(key)) buffers.set(key, burstGeometry(p, shot));
+      const points = new T.Points(buffers.get(key)!, burstMaterial(p));
+      points.position.set(g.x, p.ascent_height_m, g.z);
+      points.frustumCulled = false;
+      points.visible = false;
+      root.add(points);
+      return {
+        points,
+        p,
+        start: show.times[i] + shot * 0.55,
+        from: height(p.id),
+        duration: p.duration_sec - (roman ? 2.2 : 0),
+        tint: color(p.primary_colors[shot]),
+      };
+    });
   });
-  const last = models[4].clone();
-  root.add(last);
-  events.push({
-    n: 4,
-    from: new V(0, 1.98, -0.16),
-    to: new V(0, 6.8, 0),
-    model: last,
-    start: show.launch,
-    final: "ailabs",
-  });
-  const last2 = models[4].clone();
-  root.add(last2);
-  events.push({
-    n: 4,
-    from: new V(0, 1.98, -0.16),
-    to: new V(0, 6.7, 0),
-    model: last2,
-    start: show.logo2Launch,
-    final: "usecroma",
-  });
-  return { root, events };
+  return {
+    events,
+    root,
+    dispose() {
+      buffers.forEach((g) => g.dispose());
+      events.forEach((e) => e.points.material.dispose());
+    },
+  };
 }
-export default function Fireworks({
-  show,
-  models,
-}: {
-  show: Show;
-  models: T.Group[];
-}) {
+export default function Fireworks({ show }: { show: Show }) {
   const pool = useMemo(particles, []);
-  const sequence = useMemo(() => plan(show, models), [show, models]);
+  const sequence = useMemo(() => plan(show), [show]);
+  useEffect(() => () => sequence.dispose(), [sequence]);
   useEffect(
     () => () => {
       pool.points.geometry.dispose();
@@ -185,112 +211,85 @@ export default function Fireworks({
     [pool],
   );
   const state = useMemo(() => ({ prev: -1 }), [show]);
-  const pos = new V(),
-    aim = new V();
+  const pos = new V();
   useFrame(({ camera, gl }) => {
     const t = elapsed(show),
       { add } = pool;
-    for (const { model, from, to, n, start, final } of sequence.events) {
-      const age = t - start,
-        flight = age - 0.24,
-        b = age - 1.42,
-        p = fireworks[n];
-      if (age < 0) {
-        model.visible = false;
-        continue;
+    // Skip expired cues on a late join or a suspended tab.
+    const prev = Math.max(state.prev, t - 0.16);
+    function comet(
+      x: number,
+      z: number,
+      from: number,
+      to: number,
+      age: number,
+      hue: T.Color,
+      sfx: string,
+    ) {
+      const b = age - flight;
+      if (age < 0 || b > 0.24) return;
+      if (prev < t - age) sound("launch", sfx);
+      if (b >= 0) {
+        if (prev < t - b) sound(sfx === "finale" ? "finale" : "boom", sfx);
+        add(x, to, z, 1.7 * (1 - b / 0.24), color("#fff0bb"));
+        return;
       }
-      const prev = state.prev - start;
-      if (prev < 0 && !final) sound("open", n);
-      if (prev < 0.24 && flight >= 0) sound("launch", n);
-      if (prev < 1.42 && b >= 0) sound(final ? "finale" : "boom", n);
-      model.visible = flight >= 0 && b < 0;
-      if (age < 1.2) {
-        const a = Math.sin((age / 1.2) * Math.PI);
-        add(from.x, from.y + 0.07, from.z, 0.99 * a, color("#ff9b2b"), a);
-      }
-      if (model.visible) {
-        const f = clamp(flight / 1.18);
-        model.position.lerpVectors(from, to, f * f);
-        model.scale.setScalar(1 + f * 0.45);
-        model.quaternion.setFromUnitVectors(
-          aim.set(0, 1, 0),
-          pos.subVectors(to, from).normalize(),
+      const u = age / flight;
+      add(x, from + (to - from) * u * (2 - u), z, 0.49, hue);
+      for (let j = 0; j < 70; j++) {
+        const q = j / 70,
+          v = u - 0.31 * q;
+        if (v < 0) break;
+        add(
+          x + Math.sin(j * 73) * q * 0.075,
+          from + (to - from) * v * (2 - v),
+          z + Math.cos(j * 31) * q * 0.075,
+          0.15 * (1 - q),
+          j % 3 ? hue : color("#ffdc86"),
+          1 - q,
         );
-        const { x, y, z } = model.position;
-        add(x, y + 0.09, z, final ? 0.93 : 0.48, color("#ffdf73"));
-        for (let j = 0; j < 86; j++) {
-          const q = j / 86,
-            r = Math.max(0, f - q * 0.28);
-          pos.lerpVectors(from, to, r * r);
-          add(
-            pos.x + Math.sin(j * 87) * q * 0.088,
-            pos.y + 0.07,
-            pos.z + Math.cos(j * 73) * q * 0.09,
-            (1 - q) * 0.133,
-            final && j % 2 ? color("#af73ff") : color("#ffb039"),
-            1 - q,
-          );
-        }
       }
+    }
+    for (const { points, p, start, from, duration, tint } of sequence.events) {
+      const age = t - start,
+        b = age - flight;
+      const { x, y, z } = points.position;
+      comet(x, z, from, y, age, tint, p.sound_profile);
+      points.visible = b >= 0 && b < duration;
+      if (points.visible) {
+        const u = points.material.uniforms;
+        u.age.value = b / duration;
+        u.resolution.value = gl.domElement.height;
+      }
+    }
+    for (let index = 0; index < 2; index++) {
+      const age = t - (index ? show.logo2Launch : show.launch);
+      const b = age - 1.42;
+      comet(0, 0, 2.2, 7.5, b + flight, color("#ffdc86"), "finale");
       if (b < 0) continue;
-      if (b < 0.32)
-        add(to.x, to.y, to.z, 1.8 * (1 - b / 0.32), color("#fff3ba"));
-      if (final) {
-        const activeDots = final === "usecroma" ? logo2 : logo;
-        const spread = final === "usecroma" ? 4.6 : 2.4;
-        const dotScale = final === "usecroma" ? 0.30 : 0.41;
-        const holdEnd = final === "usecroma" ? 5.4 : 4.3;
-        const k = 1 - (1 - clamp(b / 0.94)) ** 4,
-          fall = clamp((b - holdEnd) / 1.9);
-        if (fall < 1) {
-          for (let j = 0; j < activeDots.length; j++) {
-            const d = activeDots[j];
-            pos
-              .set(
-                d.x * spread * k + Math.sin(j) * fall * 0.33,
-                d.y * spread * k - fall * fall * (1.3 + (j % 8) * 0.34),
-                0,
-              )
-              .applyQuaternion(camera.quaternion)
-              .add(to);
-            add(
-              pos.x,
-              pos.y,
-              pos.z,
-              d.size * dotScale * (1 - fall * 0.8),
-              d.c,
-              (1 - fall) * (0.95 + 0.12 * Math.sin(t * 4 + j)),
-            );
-          }
-        }
-      } else if (b < p.duration_sec) {
-        const u = b / p.duration_sec,
-          rad = 0.52 + p.burst_radius_m * 1.41;
-        for (const s of patterns[n]) {
-          const f = clamp(u - s.delay),
-            k = 1 - (1 - f) ** (n === 2 ? 3 : 5);
-          const a =
-            clamp((1 - u) * 2.4) *
-            (0.72 + 0.28 * Math.cos(s.spark * 68 + t * 15));
-          const x = to.x + s.x * k * rad,
-            y = to.y + (s.y * k - s.gravity * f * f) * rad,
-            z = to.z + s.z * k * rad;
-          add(x, y, z, s.size * (n === 2 ? 0.85 : 1.15), s.c, a);
-          if (
-            p.secondary_crackle &&
-            u > 0.38 &&
-            s.spark > 0.76 &&
-            Math.sin(t * 30 + s.spark * 400) > 0.6
+      const spread = index ? 4.6 : 2.4,
+        scale = index ? 0.3 : 0.41;
+      const k = 1 - (1 - clamp(b / 0.94)) ** 4,
+        fall = clamp((b - (index ? 5.4 : 3.85)) / 1.9);
+      if (fall >= 1) continue;
+      const list = logos[index];
+      for (let j = 0; j < list.length; j++) {
+        const d = list[j];
+        pos
+          .set(
+            d.x * spread * k + Math.sin(j) * fall * 0.33,
+            d.y * spread * k - fall * fall * (1.3 + (j % 8) * 0.34),
+            0,
           )
-            add(
-              x + Math.cos(s.spark * 60) * 0.14,
-              y + 0.12,
-              z,
-              0.139,
-              color("#ffb940"),
-              a * 1.5,
-            );
-        }
+          .applyQuaternion(camera.quaternion);
+        add(
+          pos.x,
+          pos.y + 7.5,
+          pos.z,
+          d.size * scale * (1 - fall * 0.8),
+          d.c,
+          (1 - fall) * (0.95 + 0.12 * Math.sin(t * 4 + j)),
+        );
       }
     }
     state.prev = t;
